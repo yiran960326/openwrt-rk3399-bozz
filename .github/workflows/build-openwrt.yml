@@ -30,6 +30,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    # 免费 runner 单 job 上限 6 小时，明确超时上限
+    timeout-minutes: 360
     permissions:
       contents: write
     if: ${{ github.event.repository.owner.id == github.event.sender.id }}
@@ -56,12 +58,20 @@ jobs:
             curl qemu-utils jq
           python3 --version
 
+      - name: Add 4G swap to avoid OOM
+        run: |
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+
       - name: Clone lede source
         run: |
           git clone --depth 1 https://github.com/coolsnowwolf/lede.git openwrt
           cd openwrt && git log -1 --oneline
 
-      - name: Add feeds (passwall2 / openclash / ssr-plus...)
+      - name: Add feeds (passwall2 / ssr-plus...)
         run: bash scripts/setup-feeds.sh
 
       - name: Apply target and package config
@@ -105,5 +115,5 @@ jobs:
             - 板型：RK3399 bozz sw799a / Fine3399
             - 默认 IP：192.168.1.1　账号：root　密码：password
             - 内核：${{ inputs.kernel_branch }}（flippy）
-            - 已集成：PassWall2、SSR-Plus、OpenClash、sing-box、xray-core、v2ray-geodata
+            - 已集成：PassWall2、SSR-Plus、sing-box、xray-core、v2ray-geodata
             - 设备树：rk3399-bozz-sw799.dtb
